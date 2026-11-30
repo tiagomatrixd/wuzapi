@@ -820,11 +820,22 @@ func (s *server) startClient(userID string, textjid string, token string, subscr
 		}
 	})
 
-	// NEW: set proxy if defined in DB (assumes users table contains proxy_url column)
-	var proxyURL string
+	// Proxy configured for this session (users.proxy_url, NULL/empty = none).
+	// It must be applied to the whatsmeow client itself — that is what routes the
+	// WhatsApp websocket and media transfers through the proxy. Previously only
+	// the resty client (webhooks) got it, so the WhatsApp connection kept using
+	// the server's own IP even with a proxy configured.
+	var proxyURL sql.NullString
 	err = s.db.Get(&proxyURL, "SELECT proxy_url FROM users WHERE id=$1", userID)
-	if err == nil && proxyURL != "" {
-		httpClient.SetProxy(proxyURL)
+	if err != nil {
+		log.Error().Err(err).Str("userid", userID).Msg("Failed to read proxy_url")
+	} else if proxyURL.Valid && proxyURL.String != "" {
+		if perr := client.SetProxyAddress(proxyURL.String); perr != nil {
+			log.Error().Err(perr).Str("userid", userID).Msg("Invalid proxy_url, connecting without proxy")
+		} else {
+			log.Info().Str("userid", userID).Str("proxy", redactProxyURL(proxyURL.String)).Msg("WhatsApp connection routed through proxy")
+		}
+		httpClient.SetProxy(proxyURL.String)
 	}
 	clientManager.SetHTTPClient(userID, httpClient)
 

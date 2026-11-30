@@ -22,12 +22,19 @@ export function ProxyModal({
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
+  // Seed the form only when the modal opens. The Instance view polls
+  // /session/status every few seconds, which hands us a new `instance` object
+  // each time; depending on it reset the toggle back to the saved (disabled)
+  // state mid-edit, making it impossible to turn the proxy on.
+  const savedEnabled = instance.proxy_config?.enabled ?? false
+  const savedUrl = instance.proxy_config?.proxy_url ?? ''
   useEffect(() => {
     if (!open) return
-    setEnabled(instance.proxy_config?.enabled ?? false)
-    setUrl(instance.proxy_config?.proxy_url ?? '')
+    setEnabled(savedEnabled)
+    setUrl(savedUrl)
     setError('')
-  }, [open, instance])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
 
   const save = async () => {
     const trimmed = url.trim()
@@ -78,7 +85,7 @@ export function ProxyModal({
           checked={enabled}
           onChange={setEnabled}
           label="Usar proxy nesta instância"
-          hint="A conexão é reiniciada ao salvar."
+          hint="Desconecte a instância antes de salvar. O proxy vale a partir da próxima conexão."
         />
 
         {enabled && (

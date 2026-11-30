@@ -5792,9 +5792,9 @@ func (s *server) SetProxy() http.HandlerFunc {
 			return
 		}
 
-		// Only allow http and socks5 proxies
-		if proxyURL.Scheme != "http" && proxyURL.Scheme != "socks5" {
-			s.Respond(w, r, http.StatusBadRequest, errors.New("only HTTP and SOCKS5 proxies are supported"))
+		// Only allow http(s) and socks5 proxies (the schemes whatsmeow's SetProxyAddress supports)
+		if proxyURL.Scheme != "http" && proxyURL.Scheme != "https" && proxyURL.Scheme != "socks5" {
+			s.Respond(w, r, http.StatusBadRequest, errors.New("only HTTP, HTTPS and SOCKS5 proxies are supported"))
 			return
 		}
 
