@@ -2021,6 +2021,18 @@ definitions:
       Id:
         type: string
         example: "1234-abcd-21234"
+      Phone:
+        type: string
+        description: Chat JID where the message was sent
+        example: "120363000000000000@g.us"
+      Sender:
+        type: string
+        description: Author of the message, required for a group admin to delete someone else's message
+        example: "111111111111@lid"
+      GroupStatus:
+        type: boolean
+        description: Set to true when the message is a status posted to the group
+        example: false
   Markread:
     type: object
     required:

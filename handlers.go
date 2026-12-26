@@ -2839,6 +2839,8 @@ func (s *server) DeleteMessage() http.HandlerFunc {
 		Phone  string  // Chat JID (onde deletar a mensagem)
 		Id     string  // Message ID
 		Sender *string `json:"Sender,omitempty"` // JID de quem enviou a mensagem (opcional)
+		// GroupStatus: a mensagem é um status publicado no grupo (exige marcação própria no revoke)
+		GroupStatus bool `json:"GroupStatus,omitempty"`
 	}
 
 	return func(w http.ResponseWriter, r *http.Request) {
@@ -2880,6 +2882,11 @@ func (s *server) DeleteMessage() http.HandlerFunc {
 			return
 		}
 
+		if t.GroupStatus && recipient.Server != types.GroupServer {
+			s.Respond(w, r, http.StatusBadRequest, errors.New("GroupStatus requires a group JID in Phone"))
+			return
+		}
+
 		// Determine sender JID
 		var senderJID types.JID
 		if t.Sender != nil && *t.Sender != "" {
@@ -2900,7 +2907,7 @@ func (s *server) DeleteMessage() http.HandlerFunc {
 			}
 		}
 
-		resp, err = clientManager.GetWhatsmeowClient(txtid).SendMessage(context.Background(), recipient, clientManager.GetWhatsmeowClient(txtid).BuildRevoke(recipient, senderJID, msgid))
+		resp, err = clientManager.GetWhatsmeowClient(txtid).SendMessage(context.Background(), recipient, clientManager.GetWhatsmeowClient(txtid).BuildRevoke(recipient, senderJID, msgid), revokeExtra(t.GroupStatus))
 		if err != nil {
 			s.Respond(w, r, http.StatusInternalServerError, errors.New(fmt.Sprintf("error sending message: %v", err)))
 			return

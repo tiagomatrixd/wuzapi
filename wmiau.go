@@ -242,6 +242,15 @@ func (mycli *MyClient) processMessageAsync(evt *events.Message) {
 	postmap["event"] = evt
 	postmap["type"] = "Message"
 
+	switch classifyGroupStatus(evt) {
+	case groupStatusAddOn:
+		// Reação ou exclusão de um status: não é mensagem do chat.
+		log.Debug().Str("id", evt.Info.ID).Str("source", evt.Info.SourceString()).Msg("Ignoring group status add-on")
+		return
+	case groupStatusPost:
+		postmap["isGroupStatus"] = true
+	}
+
 	var s3Config struct {
 		Enabled       string `db:"s3_enabled"`
 		MediaDelivery string `db:"media_delivery"`
